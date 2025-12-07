@@ -1,0 +1,263 @@
+#include <iostream>
+#include <string>
+#include <queue>
+#include <stack>
+#include <windows.h>
+using namespace std;
+
+// ------------------ LINKED LIST GRID NODE ------------------
+struct Node {
+string item;
+Node* right;
+Node* down;
+
+
+Node(string val = "   ") {
+    item = val;
+    right = nullptr;
+    down = nullptr;
+}
+
+
+};
+
+// ------------------ GRID CREATION ------------------
+Node* createGrid(int rows, int cols) {
+Node* head = nullptr;
+Node* prevRow = nullptr;
+for (int i = 0; i < rows; i++) {
+Node* rowHead = nullptr;
+Node* prevNode = nullptr;
+for (int j = 0; j < cols; j++) {
+Node* newNode = new Node();
+if (!head) head = newNode;
+if (!rowHead) rowHead = newNode;
+if (prevNode) prevNode->right = newNode;
+prevNode = newNode;
+
+
+        if (prevRow) {
+            Node* temp = prevRow;
+            for (int k = 0; k < j; k++) temp = temp->right;
+            temp->down = newNode;
+        }
+    }
+    prevRow = rowHead;
+}
+return head;
+
+
+}
+
+// ------------------ DISPLAY GRID ------------------
+void displayGrid(Node* head, int rows, int cols) {
+Node* row = head;
+for (int i = 0; i < rows; i++) {
+Node* col = row;
+for (int j = 0; j < cols; j++) cout << "╔═══╗";
+cout << "\n";
+col = row;
+for (int j = 0; j < cols; j++) {
+string displayItem = col->item;
+if (displayItem == "   ") displayItem = " · ";
+cout << "║" << displayItem << "║";
+col = col->right;
+}
+cout << "\n";
+col = row;
+for (int j = 0; j < cols; j++) cout << "╚═══╝";
+cout << "\n";
+row = row->down;
+}
+}
+
+// ------------------ STORAGE & ACTIVE ------------------
+queue<string> storage;
+stack<string> active;
+
+void displayStorage() {
+cout << "Front -> ";
+queue<string> temp = storage;
+while (!temp.empty()) {
+cout << "[" << temp.front() << "] -> ";
+temp.pop();
+}
+cout << "Back\n";
+}
+
+void displayActive() {
+cout << "Top -> ";
+stack<string> temp = active;
+while (!temp.empty()) {
+cout << "[" << temp.top() << "] -> ";
+temp.pop();
+}
+cout << "Bottom\n";
+}
+
+// ------------------ NEW WINDOW DISPLAY FUNCTIONS ------------------
+void openNewWindowGrid(Node* inventory, int rows, int cols) {
+AllocConsole();
+freopen("CONOUT$", "w", stdout);
+freopen("CONIN$", "r", stdin);
+cout << "=== INVENTORY GRID ===\n\n";
+displayGrid(inventory, rows, cols);
+cout << "\nPress Enter to close this window...";
+cin.ignore(); cin.get();
+FreeConsole();
+}
+
+void openNewWindowStorage() {
+AllocConsole();
+freopen("CONOUT$", "w", stdout);
+freopen("CONIN$", "r", stdin);
+cout << "=== STORAGE QUEUE ===\n\n";
+displayStorage();
+cout << "\nPress Enter to close this window...";
+cin.ignore(); cin.get();
+FreeConsole();
+}
+
+void openNewWindowActive() {
+AllocConsole();
+freopen("CONOUT$", "w", stdout);
+freopen("CONIN$", "r", stdin);
+cout << "=== ACTIVE ITEMS STACK ===\n\n";
+displayActive();
+cout << "\nPress Enter to close this window...";
+cin.ignore(); cin.get();
+FreeConsole();
+}
+
+// ------------------ HELPER FUNCTIONS ------------------
+Node* getNodeAt(Node* head, int row, int col) {
+Node* temp = head;
+for (int i = 0; i < row; i++) temp = temp->down;
+for (int j = 0; j < col; j++) temp = temp->right;
+return temp;
+}
+
+bool isGridFull(Node* head, int rows, int cols) {
+Node* row = head;
+for (int i = 0; i < rows; i++) {
+Node* col = row;
+for (int j = 0; j < cols; j++) {
+if (col->item == "   ") return false;
+col = col->right;
+}
+row = row->down;
+}
+return true;
+}
+
+// ------------------ MAIN ------------------
+int main() {
+const int rows = 3, cols = 3;
+Node* inventory = createGrid(rows, cols);
+int choice;
+string item;
+
+
+while (true) {
+    system("cls");
+    cout << "=== GAME INVENTORY SYSTEM ===\n";
+    cout << "1. Load Predefined Inventory\n";
+    cout << "2. View Inventory Grid\n";
+    cout << "3. View Storage\n";
+    cout << "4. View Active Items\n";
+    cout << "5. Add Item to Storage\n";
+    cout << "6. Move Item from Storage to Active\n";
+    cout << "7. Move Item from Active to Storage\n";
+    cout << "8. Add Item to Grid\n";
+    cout << "9. Add Item Anywhere\n";
+    cout << "10. Exit\n";
+    cout << "Enter option: ";
+    cin >> choice;
+    cin.ignore();
+
+    if (choice == 1) {
+        inventory->item = "HG";
+        inventory->right->item = "KN";
+        inventory->right->right->item = "PT";
+        inventory->down->item = "AM";
+        inventory->down->right->item = "RB";
+        inventory->down->right->right->item = "GR";
+        cout << "Predefined inventory loaded.\n";
+        cin.get();
+    }
+    else if (choice == 2) { openNewWindowGrid(inventory, rows, cols); }
+    else if (choice == 3) { openNewWindowStorage(); }
+    else if (choice == 4) { openNewWindowActive(); }
+    else if (choice == 5) {
+        cout << "Enter item name to add to Storage: ";
+        cin >> item;
+        storage.push(item);
+    }
+    else if (choice == 6) {
+        if (!storage.empty()) {
+            string itm = storage.front(); storage.pop();
+            active.push(itm);
+        } else { cout << "Storage empty!"; cin.get(); }
+    }
+    else if (choice == 7) {
+        if (!active.empty()) {
+            string itm = active.top(); active.pop();
+            storage.push(itm);
+        } else { cout << "Active empty!"; cin.get(); }
+    }
+    else if (choice == 8) {
+        if (isGridFull(inventory, rows, cols)) {
+            cout << "Grid full!\n"; cin.get();
+        } else {
+            int r, c;
+            cout << "Enter row (0-" << rows-1 << "): "; cin >> r;
+            cout << "Enter column (0-" << cols-1 << "): "; cin >> c;
+            Node* node = getNodeAt(inventory, r, c);
+            if (node->item != "   ") {
+                cout << "Cell occupied!\n"; cin.get();
+            } else {
+                cout << "Enter item name: "; cin >> node->item;
+            }
+        }
+    }
+    else if (choice == 9) { // Add anywhere
+        int target;
+        cout << "Where do you want to add the item?\n";
+        cout << "1. Grid\n2. Storage\n3. Active Stack\n";
+        cin >> target;
+        cin.ignore();
+
+        if (target == 1) { // Grid
+            if (isGridFull(inventory, rows, cols)) {
+                cout << "Grid full!\n"; cin.get();
+            } else {
+                int r, c;
+                cout << "Enter row (0-" << rows-1 << "): "; cin >> r;
+                cout << "Enter column (0-" << cols-1 << "): "; cin >> c;
+                Node* node = getNodeAt(inventory, r, c);
+                if (node->item != "   ") {
+                    cout << "Cell occupied!\n"; cin.get();
+                } else {
+                    cout << "Enter item name: "; cin >> node->item;
+                }
+            }
+        }
+        else if (target == 2) { // Storage
+            cout << "Enter item name to add to Storage: "; cin >> item;
+            storage.push(item);
+        }
+        else if (target == 3) { // Active stack
+            cout << "Enter item name to add to Active Stack: "; cin >> item;
+            active.push(item);
+        }
+        else { cout << "Invalid choice!\n"; cin.get(); }
+    }
+    else if (choice == 10) { break; }
+}
+
+return 0;
+
+
+}
+
+
